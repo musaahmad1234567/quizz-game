@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title> Quizz EZZ</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#0f172a; --text:#e5e7eb; --muted:#9aa3b2;
+      --primary:#22d3ee; --secondary:#a78bfa; --good:#34d399; --bad:#f87171; --border:rgba(255,255,255,.12);
+    }
+    [data-theme="light"]{ --bg:#f7fafc; --card:#ffffff; --text:#0b1020; --muted:#5b6775; --border:rgba(0,0,0,.11); }
+
+    *{ box-sizing:border-box }
+    body{ margin:0; font-family:system-ui,Segoe UI,Inter,Arial; background:var(--bg); color:var(--text); }
+    .wrap{ width:min(1200px,95vw); margin:28px auto; }
+    .card{ background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border:1px solid var(--border); border-radius:22px; padding:18px 18px 20px; backdrop-filter:saturate(1.2) blur(6px); box-shadow:0 10px 28px rgba(0,0,0,.18); }
+    .title{ display:flex; align-items:center; gap:12px; justify-content:space-between; }
+    h1{ margin:8px 0 4px; font-size:clamp(26px,3.6vw,40px); }
+    .subtitle{ margin:0 0 12px; color:var(--muted) }
+
+    .row{ display:grid; grid-template-columns:repeat(12,1fr); gap:14px }
+    .col-12{ grid-column:span 12 } .col-6{ grid-column:span 6 } .col-4{ grid-column:span 4 } .col-3{ grid-column:span 3 }
+    @media (max-width:900px){ .col-6,.col-4,.col-3{ grid-column:span 12 } }
+
+    .input, select, textarea{ width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--text) }
+    .chip{ display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:999px; border:1px solid var(--border); background:var(--card); cursor:pointer; user-select:none }
+    .stack{ display:flex; flex-wrap:wrap; gap:10px }
+    .btn{ cursor:pointer; border:none; border-radius:14px; padding:12px 18px; font-weight:650; letter-spacing:.2px; background:linear-gradient(135deg, var(--primary), var(--secondary)); color:#0b1020; box-shadow:0 10px 24px rgba(167,139,250,.35) }
+    .btn.secondary{ background:var(--card); color:var(--text); border:1px solid var(--border); box-shadow:none }
+    .btn:disabled{ opacity:.55; cursor:not-allowed }
+
+    .progress{ height:10px; width:100%; background:var(--card); border:1px solid var(--border); border-radius:999px; overflow:hidden }
+    .bar{ height:100%; width:0; background:linear-gradient(90deg, var(--primary), var(--secondary)); transition:width .35s ease }
+
+    .badge{ display:inline-flex; align-items:center; gap:8px; border-radius:999px; padding:6px 10px; font-size:12px; background:var(--primary); color:#0b1020; font-weight:700 }
+    .badge.alt{ background:var(--secondary) }
+
+    .options{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:12px }
+    @media (max-width:680px){ .options{ grid-template-columns:1fr } }
+    .option{ background:var(--card); border:1px solid var(--border); padding:14px; border-radius:14px; cursor:pointer; text-align:left }
+    .option.correct{ outline:2px solid var(--good); border-color:var(--good) }
+    .option.wrong{ outline:2px solid var(--bad); border-color:var(--bad) }
+
+    .footer{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:10px }
+    .pill{ background:var(--card); border:1px dashed var(--border); color:var(--text); border-radius:999px; padding:8px 12px; cursor:pointer }
+
+    .leader{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px }
+    table{ width:100%; border-collapse:collapse } th,td{ padding:10px 12px; border-bottom:1px solid var(--border) }
+    .tiny{ font-size:12px; color:var(--muted) }
+
+    .right{ color:var(--good) } .wrongtxt{ color:var(--bad) }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- START -->
+    <section class="card" id="screen-start">
+      <div class="title">
+        <div>
+          <h1>🎮 Game Quizzz EZZZ</h1>
+          <p class="subtitle">Pilih kategori, kesulitan, jumlah soal, mode 1/2 pemain, timer, lifeline, keyboard shortcut, dan simpan leaderboard. Bank soal bisa diimpor/ekspor & disimpan di browser.</p>
+        </div>
+        <div class="stack">
+          <button class="btn secondary" id="btn-theme">🌓 Tema</button>
+          <button class="btn secondary" id="btn-bank">📚 Bank Soal</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-6">
+          <h3>1) Kategori</h3>
+          <div id="category-box" class="stack"></div>
+        </div>
+        <div class="col-6">
+          <h3>2) Pengaturan</h3>
+          <div class="row">
+            <div class="col-6">
+              <label class="tiny">Kesulitan</label>
+              <select id="difficulty" class="input">
+                <option value="semua">Semua</option>
+                <option value="mudah">Mudah</option>
+                <option value="sedang">Sedang</option>
+                <option value="sulit">Sulit</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="tiny">Jumlah Soal</label>
+              <input id="count" type="number" value="12" min="5" max="60" class="input"/>
+            </div>
+            <div class="col-4">
+              <label class="tiny">Timer/Soal (dtk)</label>
+              <input id="seconds" type="number" value="20" min="5" max="180" class="input"/>
+            </div>
+            <div class="col-4">
+              <label class="tiny">Timer Aktif</label>
+              <label class="chip"><input id="timer-on" type="checkbox" checked> Aktif</label>
+            </div>
+            <div class="col-4">
+              <label class="tiny">Acak Soal</label>
+              <label class="chip"><input id="shuffle-on" type="checkbox" checked> Acak</label>
+            </div>
+            <div class="col-6">
+              <label class="tiny">Pemain 1</label>
+              <input id="name1" class="input" placeholder="cth: Musa" />
+            </div>
+            <div class="col-6">
+              <label class="tiny">Pemain 2 (opsional untuk mode VS)</label>
+              <input id="name2" class="input" placeholder="cth: Ahmad" />
+            </div>
+            <div class="col-6">
+              <label class="chip"><input id="sound-on" type="checkbox" checked> Suara</label>
+            </div>
+            <div class="col-6">
+              <label class="chip"><input id="two-players" type="checkbox"> Mode 2 Pemain (gantian)</label>
+            </div>
+          </div>
+          <div class="stack" style="margin-top:10px">
+            <button class="btn" id="btn-start">🚀 Mulai</button>
+            <button class="btn secondary" id="btn-clear-board">Hapus Leaderboard</button>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="leader">
+            <h3>🏆 Leaderboard Lokal</h3>
+            <table>
+              <thead><tr><th>#</th><th>Nama</th><th>Skor</th><th>Akurasi</th><th>Detik/Soal</th><th>Detail</th><th>Tanggal</th><th>Pencapaian</th></tr></thead>
+              <tbody id="board-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section class="card" id="screen-quiz" style="display:none">
+      <div class="footer">
+        <div class="stack">
+          <span class="badge" id="badge-cat">Kategori</span>
+          <span class="badge alt" id="badge-diff">Kesulitan</span>
+        </div>
+        <div class="stack">
+          <div class="tiny">Soal <b id="now">1</b>/<b id="total">10</b></div>
+          <div style="width:240px" class="progress"><div class="bar" id="progress"></div></div>
+        </div>
+        <div class="stack">
+          <div class="tiny">Pemain: <b id="player-turn">1</b></div>
+          <div class="tiny">Skor P1: <b id="score1">0</b></div>
+          <div class="tiny">Skor P2: <b id="score2">0</b></div>
+          <div class="tiny">⏱️ <b id="time">—</b></div>
+        </div>
+      </div>
+
+      <h2 id="question">...</h2>
+      <div id="options" class="options"></div>
+      <div id="short-box" style="display:none">
+        <input id="short-input" class="input" placeholder="Ketik jawabanmu di sini (Enter untuk kirim)"/>
+        <div class="stack" style="margin-top:10px">
+          <button class="btn" id="btn-submit-short">Kirim Jawaban</button>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="stack">
+          <button class="pill" id="life-5050">🌓 50:50</button>
+          <button class="pill" id="life-skip">⏭️ Lewati</button>
+          <button class="pill" id="life-hint">💡 Hint</button>
+          <button class="pill" id="btn-pause">⏸️ Pause</button>
+        </div>
+        <div class="stack">
+          <span class="tiny">Shortcut: A/B/C/D, N=Next, H=Hint, S=Skip, 5=50:50, P=Pause</span>
+          <button class="btn secondary" id="btn-quit">Akhiri</button>
+          <button class="btn" id="btn-next" disabled>Berikutnya ➡️</button>
+        </div>
+      </div>
+      <p id="feedback" class="tiny"></p>
+    </section>
+
+    <!-- RESULT -->
+    <section class="card" id="screen-result" style="display:none">
+      <h2>🎉 Hasil</h2>
+      <p id="summary"></p>
+      <div class="row">
+        <div class="col-6">
+          <h3>Ringkasan</h3>
+          <table><tbody id="result-stats"></tbody></table>
+          <div class="stack" style="margin-top:10px">
+            <button class="btn" id="btn-replay">Main Lagi</button>
+            <button class="btn secondary" id="btn-download">Unduh CSV</button>
+            <button class="btn secondary" id="btn-save-board">Simpan ke Leaderboard</button>
+          </div>
+          <div style="margin-top:10px">
+            <h4>Pencapaian</h4>
+            <div id="achievements" class="leader"></div>
+          </div>
+        </div>
+        <div class="col-6">
+          <h3>Review Jawaban</h3>
+          <div id="review" class="leader" style="max-height:380px; overflow:auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BANK -->
+    <section class="card" id="screen-bank" style="display:none">
+      <h2>📚 Bank Soal</h2>
+      <p class="tiny">Dukung 3 tipe: <b>mcq</b> (4 opsi), <b>tf</b> (Benar/Salah), <b>short</b> (isian singkat; gunakan <code>answerText:["jawaban","alias"]</code>).</p>
+      <details>
+        <summary>Contoh Struktur (klik)</summary>
+<pre class="leader" style="white-space:pre-wrap">{
+  "type":"mcq",
+  "category":"Pengetahuan Umum",
+  "difficulty":"mudah",
+  "question":"Mata uang Jepang adalah?",
+  "options":["Rupiah","Yen","Won","Ringgit"],
+  "answerIndex":1,
+  "hint":"Simbol Y dicoret",
+  "explanation":"Yen adalah mata uang Jepang."
+}
+{
+  "type":"tf",
+  "category":"Sains",
+  "difficulty":"mudah",
+  "question":"Air mendidih pada 100°C di tekanan 1 atm.",
+  "options":["Benar","Salah"],
+  "answerIndex":0
+}
+{
+  "type":"short",
+  "category":"Matematika",
+  "difficulty":"sedang",
+  "question":"Akar kuadrat dari 121 adalah?",
+  "answerText":["11"]
+}
+</pre>
+      </details>
+
+      <div class="row">
+        <div class="col-7">
+          <textarea id="json-input" class="input" style="height:200px" placeholder="Tempel JSON (satu atau array)"></textarea>
+          <div class="stack" style="margin-top:10px">
+            <button class="btn" id="btn-add-json">➕ Tambah dari JSON</button>
+            <button class="btn secondary" id="btn-export-json">⬇️ Export Semua</button>
+            <button class="btn secondary" id="btn-import-json">⬆️ Import File</button>
+            <input type="file" id="file-import" accept="application/json" style="display:none"/>
+          </div>
+        </div>
+        <div class="col-5">
+          <h3>Statistik Bank</h3>
+          <div id="bank-stats" class="leader tiny"></div>
+          <div class="stack" style="margin-top:10px">
+            <button class="btn" id="btn-save-bank">Simpan Bank ke Browser</button>
+            <button class="btn secondary" id="btn-clear-bank">Reset Bank Browser</button>
+            <button class="btn secondary" id="btn-back-start">⬅️ Kembali</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+  // ===== Helpers =====
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+  const fmtPct = n => (n*100).toFixed(0)+'%';
+  const shuffle = arr => arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const beep = (f=600,d=100)=>{ if(!$('#sound-on')||!$('#sound-on').checked) return; try{ const C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)()); const o=C.createOscillator(); const g=C.createGain(); o.type='sine'; o.frequency.value=f; g.gain.value=0.05; o.connect(g); g.connect(C.destination); o.start(); setTimeout(()=>o.stop(),d);}catch(e){} };
+
+  // ===== Default Question Bank (48 MCQ + 12 mix TF/SHORT = 60) =====
+  let DEFAULT_BANK = [
+    // --- Pengetahuan Umum (6)
+    {type:'mcq',category:'Pengetahuan Umum',difficulty:'mudah',question:'Mata uang Jepang adalah?',options:['Rupiah','Yen','Won','Ringgit'],answerIndex:1,hint:'Simbol Y dicoret',explanation:'Yen = mata uang Jepang.'},
+    {type:'mcq',category:'Pengetahuan Umum',difficulty:'mudah',question:'Lambang negara Indonesia adalah?',options:['Komodo','Elang Jawa','Garuda Pancasila','Merah Putih'],answerIndex:2},
+    {type:'mcq',category:'Pengetahuan Umum',difficulty:'sedang',question:'Organisasi kesehatan dunia disingkat?',options:['UNICEF','FAO','WHO','WTO'],answerIndex:2},
+    {type:'mcq',category:'Pengetahuan Umum',difficulty:'sedang',question:'Bahasa resmi di Brasil adalah?',options:['Spanyol','Portugis','Prancis','Italia'],answerIndex:1},
+    {type:'mcq',category:'Pengetahuan Umum',difficulty:'sulit',question:'Penemu lampu pijar yang mempopulerkannya?',options:['Tesla','Bell','Edison','Watt'],answerIndex:2},
+    {type:'mcq',category:'Pengetahuan Umum',difficulty:'sulit',question:'Studi tentang bendera disebut?',options:['Numismatika','Veksilologi','Heraldik','Filateli'],answerIndex:1},
+
+    // --- Geografi (6)
+    {type:'mcq',category:'Geografi',difficulty:'mudah',question:'Benua terbesar di dunia?',options:['Afrika','Asia','Amerika Utara','Eropa'],answerIndex:1},
+    {type:'mcq',category:'Geografi',difficulty:'mudah',question:'Danau Toba berada di?',options:['Sumbar','Sumut','Riau','Aceh'],answerIndex:1},
+    {type:'mcq',category:'Geografi',difficulty:'sedang',question:'Gunung tertinggi (mdpl)?',options:['K2','Kilimanjaro','Everest','Elbrus'],answerIndex:2},
+    {type:'mcq',category:'Geografi',difficulty:'sedang',question:'Gurun panas terbesar?',options:['Gobi','Sahara','Arab','Kalahari'],answerIndex:1},
+    {type:'mcq',category:'Geografi',difficulty:'sulit',question:'Ibu kota Jawa Barat?',options:['Depok','Bekasi','Bandung','Cirebon'],answerIndex:2},
+    {type:'mcq',category:'Geografi',difficulty:'sulit',question:'Sungai terpanjang di Indonesia?',options:['Kapuas','Mahakam','Musi','Barito'],answerIndex:0},
+
+    // --- Matematika (6)
+    {type:'mcq',category:'Matematika',difficulty:'mudah',question:'12 × 8 = ?',options:['80','92','96','108'],answerIndex:2},
+    {type:'mcq',category:'Matematika',difficulty:'mudah',question:'25% dari 200 = ?',options:['25','40','50','75'],answerIndex:2},
+    {type:'mcq',category:'Matematika',difficulty:'sedang',question:'√144 = ?',options:['10','11','12','13'],answerIndex:2},
+    {type:'mcq',category:'Matematika',difficulty:'sedang',question:'Bilangan prima terkecil?',options:['0','1','2','3'],answerIndex:2},
+    {type:'mcq',category:'Matematika',difficulty:'sulit',question:'2 kucing/2 menit = 100 kucing/100 tikus butuh ... menit?',options:['1','2','50','100'],answerIndex:1},
+    {type:'mcq',category:'Matematika',difficulty:'sulit',question:'2^5 = ?',options:['16','32','64','128'],answerIndex:1},
+
+    // --- Sains (6)
+    {type:'mcq',category:'Sains',difficulty:'mudah',question:'Rumus kimia air?',options:['CO2','H2O','O2','NaCl'],answerIndex:1},
+    {type:'mcq',category:'Sains',difficulty:'mudah',question:'Planet terdekat dari Matahari?',options:['Venus','Bumi','Merkurius','Mars'],answerIndex:2},
+    {type:'mcq',category:'Sains',difficulty:'sedang',question:'Gas terbanyak di atmosfer?',options:['Oksigen','CO2','Nitrogen','Hidrogen'],answerIndex:2},
+    {type:'mcq',category:'Sains',difficulty:'sedang',question:'Indera pengecap di lidah?',options:['Papila','Alveoli','Neuron','Retina'],answerIndex:0},
+    {type:'mcq',category:'Sains',difficulty:'sulit',question:'Satuan SI untuk gaya?',options:['Joule','Pascal','Newton','Watt'],answerIndex:2},
+    {type:'mcq',category:'Sains',difficulty:'sulit',question:'Cair → gas disebut?',options:['Kondensasi','Evaporasi','Sublimasi','Deposisi'],answerIndex:1},
+
+    // --- Bahasa Indonesia (6)
+    {type:'mcq',category:'Bahasa Indonesia',difficulty:'mudah',question:"Antonim 'besar' adalah?",options:['tinggi','kecil','lebar','panjang'],answerIndex:1},
+    {type:'mcq',category:'Bahasa Indonesia',difficulty:'mudah',question:"Sinonim 'indah' adalah?",options:['cantik','sulit','muram','bising'],answerIndex:0},
+    {type:'mcq',category:'Bahasa Indonesia',difficulty:'sedang',question:'Kalimat perintah disebut?',options:['Interogatif','Imperatif','Deklaratif','Eksklamatif'],answerIndex:1},
+    {type:'mcq',category:'Bahasa Indonesia',difficulty:'sedang',question:"Bentuk baku 'resiko' adalah?",options:['Resiko','Keduanya benar','Risiko','Riziko'],answerIndex:2},
+    {type:'mcq',category:'Bahasa Indonesia',difficulty:'sulit',question:"Imbuhan me- untuk 'tulis'?",options:['menulis','menutlis','mentulis','menutlis'],answerIndex:0},
+    {type:'mcq',category:'Bahasa Indonesia',difficulty:'sulit',question:"Serapan tepat dari 'analysis'?",options:['analisis','analisa','analisys','analysyis'],answerIndex:0},
+
+    // --- Sejarah Indonesia (6)
+    {type:'mcq',category:'Sejarah Indonesia',difficulty:'mudah',question:'Proklamasi RI tanggal?',options:['20 Mei 1908','17 Agustus 1945','10 November 1945','1 Juni 1945'],answerIndex:1},
+    {type:'mcq',category:'Sejarah Indonesia',difficulty:'mudah',question:'Sila pertama Pancasila?',options:['Kemanusiaan yang adil','Ketuhanan Yang Maha Esa','Persatuan Indonesia','Kerakyatan...'],answerIndex:1},
+    {type:'mcq',category:'Sejarah Indonesia',difficulty:'sedang',question:"Konsep 'Trisakti' dicetuskan oleh?",options:['Sukarno','Hatta','Tan Malaka','Soeharto'],answerIndex:0},
+    {type:'mcq',category:'Sejarah Indonesia',difficulty:'sedang',question:'Perang Diponegoro tahun?',options:['1825-1830','1800-1805','1945-1949','1873-1904'],answerIndex:0},
+    {type:'mcq',category:'Sejarah Indonesia',difficulty:'sulit',question:'Budi Utomo berdiri tahun?',options:['1908','1928','1912','1916'],answerIndex:0},
+    {type:'mcq',category:'Sejarah Indonesia',difficulty:'sulit',question:"Sumpah Pemuda diikrarkan tahun?",options:['1926','1928','1930','1932'],answerIndex:1},
+
+    // --- Tebak-tebakan (6)
+    {type:'mcq',category:'Tebak-tebakan',difficulty:'mudah',question:'Aku punya jarum tapi tak bisa menjahit. Siapa aku?',options:['Jam','Kaktus','Sikat','Bintang laut'],answerIndex:0},
+    {type:'mcq',category:'Tebak-tebakan',difficulty:'mudah',question:'Semakin ditambah malah semakin ringan. Apa itu?',options:['Bantal','Lubang','Balon','Emas'],answerIndex:1},
+    {type:'mcq',category:'Tebak-tebakan',difficulty:'sedang',question:'Selalu di depanmu, tak bisa kau lihat. Apa?',options:['Bayangan','Masa depan','Cermin','Udara'],answerIndex:1},
+    {type:'mcq',category:'Tebak-tebakan',difficulty:'sedang',question:"Datang sekali seminggu, dua kali setahun, tak pernah sebulan?",options:['Libur','Huruf "e"','Gaji','Tanggal merah'],answerIndex:1},
+    {type:'mcq',category:'Tebak-tebakan',difficulty:'sulit',question:'Jika dibagi justru bertambah. Apa?',options:['Uang','Ilmu','Kue','Air'],answerIndex:1},
+    {type:'mcq',category:'Tebak-tebakan',difficulty:'sulit',question:'Yang selalu datang tapi tak pernah tiba?',options:['Kemarin','Hari ini','Besok','Lusa'],answerIndex:2},
+
+    // --- Logika (6)
+    {type:'mcq',category:'Logika',difficulty:'mudah',question:'Lanjut pola: 2,4,8,16,...?',options:['18','22','24','32'],answerIndex:3},
+    {type:'mcq',category:'Logika',difficulty:'mudah',question:"Semuanya punya aku: awal, tengah, akhir. Aku siapa?",options:["Huruf 'a'","Huruf 'e'","Huruf 't'","Huruf 'u'"],answerIndex:2},
+    {type:'mcq',category:'Logika',difficulty:'sedang',question:'Jika semua A adalah B dan semua B adalah C, maka semua A adalah ...?',options:['A','B','C','D'],answerIndex:2},
+    {type:'mcq',category:'Logika',difficulty:'sedang',question:'Pukul 3:00, sudut terkecil antara jarum jam & menit?',options:['0°','30°','45°','90°'],answerIndex:3},
+    {type:'mcq',category:'Logika',difficulty:'sulit',question:'Teka-teki hotel 30.000 → ke mana 1.000?',options:['Hilang','Pajak','Penjumlahan menyesatkan','Layanan'],answerIndex:2},
+    {type:'mcq',category:'Logika',difficulty:'sulit',question:'Menyeberangkan serigala-kambing-sayur minimal berapa kali?',options:['5','7','9','11'],answerIndex:1},
+
+    // --- Tambahan TF (6)
+    {type:'tf',category:'Sains',difficulty:'mudah',question:'Air mendidih pada 100°C di 1 atm.',options:['Benar','Salah'],answerIndex:0},
+    {type:'tf',category:'Pengetahuan Umum',difficulty:'mudah',question:'Jakarta adalah ibu kota Indonesia.',options:['Benar','Salah'],answerIndex:0,explanation:'Secara administratif ibu kota pindah ke IKN secara bertahap, namun jawaban umum di kuis dasar adalah Jakarta.'},
+    {type:'tf',category:'Geografi',difficulty:'sedang',question:'Sungai Nil berada di Asia.',options:['Benar','Salah'],answerIndex:1},
+    {type:'tf',category:'Matematika',difficulty:'sedang',question:'0 adalah bilangan prima.',options:['Benar','Salah'],answerIndex:1},
+    {type:'tf',category:'Sejarah Indonesia',difficulty:'sedang',question:'BPUPKI dibentuk sebelum PPKI.',options:['Benar','Salah'],answerIndex:0},
+    {type:'tf',category:'Bahasa Indonesia',difficulty:'mudah',question:'Kata baku: aktifitas.',options:['Benar','Salah'],answerIndex:1,explanation:'Yang baku: aktivitas.'},
+
+    // --- Tambahan SHORT (6)
+    {type:'short',category:'Matematika',difficulty:'mudah',question:'Hasil 7 + 8 = ?',answerText:['15']},
+    {type:'short',category:'Sains',difficulty:'sedang',question:'Simbol kimia natrium?',answerText:['Na','na']},
+    {type:'short',category:'Bahasa Indonesia',difficulty:'sedang',question:'Bentuk baku dari kata "ijin" adalah?',answerText:['izin']},
+    {type:'short',category:'Geografi',difficulty:'sedang',question:'Ibu kota Provinsi Riau?',answerText:['pekanbaru','Pekanbaru']},
+    {type:'short',category:'Pengetahuan Umum',difficulty:'mudah',question:'Warna bendera Indonesia (format: merah putih / putih merah)?',answerText:['merah putih','merah-putih','merahputih']},
+    {type:'short',category:'Sejarah Indonesia',difficulty:'sulit',question:'Tokoh penggagas KAA 1955 dari Indonesia bernama?',answerText:['Soekarno','Sukarno','Ir. Soekarno','Ir Soekarno']},
+  ];
+
+  // Persist bank in localStorage
+  const BANK_KEY = 'quiz_bank_user_v2';
+  function loadUserBank(){ try{ const raw=localStorage.getItem(BANK_KEY); if(!raw) return []; return JSON.parse(raw)||[]; }catch(e){ return []; } }
+  function saveUserBank(arr){ localStorage.setItem(BANK_KEY, JSON.stringify(arr)); }
+
+  let QUESTION_BANK = [...DEFAULT_BANK, ...loadUserBank()];
+  const CATEGORIES = Array.from(new Set(QUESTION_BANK.map(q=>q.category)));
+
+  // ===== State =====
+  let state = {
+    ordered:[], index:0, seconds:20, remain:20, interval:null,
+    timerOn:true, shuffle:true,
+    p1:{name:'',score:0}, p2:{name:'',score:0}, two:false, turn:1,
+    lifelines:{fifty:true,skip:true,hint:true},
+    answers:[], // {q, type, selected, typed, correct, correctIdx, player, time}
+    diff:'semua', cats:[],
+    paused:false
+  };
+
+  // ===== Leaderboard =====
+  const BOARD_KEY='quiz_leaderboard_v2';
+  function updateBoard(){
+    const list=JSON.parse(localStorage.getItem(BOARD_KEY)||'[]');
+    const body=$('#board-body'); body.innerHTML='';
+    list.slice(0,12).forEach((r,i)=>{
+      const det=`${r.cats.join(', ')} | ${r.diff} | ${r.count} soal ${r.two?'| VS':''}`;
+      const ach=(r.ach||[]).join(', ');
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${i+1}</td><td>${r.names}</td><td><b>${r.score}</b></td><td>${(r.acc*100).toFixed(0)}%</td><td>${r.sps.toFixed(1)}</td><td class="tiny">${det}</td><td class="tiny">${new Date(r.ts).toLocaleString()}</td><td class="tiny">${ach||'-'}</td>`;
+      body.appendChild(tr);
+    });
+  }
+
+  // ===== UI =====
+  function renderCategories(){
+    const box=$('#category-box'); box.innerHTML='';
+    Array.from(new Set(QUESTION_BANK.map(q=>q.category))).forEach(cat=>{
+      const el=document.createElement('label'); el.className='chip';
+      el.innerHTML=`<input type="checkbox" value="${cat}" checked> ${cat}`; box.appendChild(el);
+    });
+  }
+
+  function refreshBankStats(){
+    const countsByCat={}; const countsByDiff={};
+    QUESTION_BANK.forEach(q=>{ countsByCat[q.category]=(countsByCat[q.category]||0)+1; countsByDiff[q.difficulty]=(countsByDiff[q.difficulty]||0)+1; });
+    $('#bank-stats').innerHTML = `Total soal: <b>${QUESTION_BANK.length}</b><br><br><b>Kategori</b><br>`+
+      Object.entries(countsByCat).map(([k,v])=>`${k}: ${v}`).join('<br>')+
+      `<br><br><b>Kesulitan</b><br>`+Object.entries(countsByDiff).map(([k,v])=>`${k}: ${v}`).join('<br>');
+  }
+
+  // ===== Build Set =====
+  function buildSet(){
+    const cats=$$('#category-box input:checked').map(i=>i.value);
+    const diff=$('#difficulty').value;
+    const n=Math.max(5, Math.min(parseInt($('#count').value||12,10), 60));
+    const secs=Math.max(5, Math.min(parseInt($('#seconds').value||20,10),180));
+    const timerOn=$('#timer-on').checked; const two=$('#two-players').checked;
+    const p1=$('#name1').value.trim()||'Pemain 1'; const p2=$('#name2').value.trim()||'Pemain 2';
+
+    let pool=QUESTION_BANK.filter(q=> cats.includes(q.category) && (diff==='semua'||q.difficulty===diff));
+    if($('#shuffle-on').checked) pool=shuffle(pool);
+    if(pool.length===0){ alert('Tidak ada soal untuk kombinasi tersebut.'); return null; }
+
+    return {qs: pool.slice(0, Math.min(n,pool.length)), secs, timerOn, two, p1, p2, diff, cats};
+  }
+
+  // ===== Game Flow =====
+  function startGame(){
+    const pack=buildSet(); if(!pack) return;
+    state.ordered=pack.qs; state.index=0; state.seconds=pack.secs; state.remain=pack.secs; state.timerOn=pack.timerOn; state.shuffle=$('#shuffle-on').checked;
+    state.p1={name:pack.p1,score:0}; state.p2={name:pack.p2,score:0}; state.two=pack.two; state.turn=1; state.paused=false;
+    state.lifelines={fifty:true,skip:true,hint:true}; state.answers=[]; state.diff=pack.diff; state.cats=pack.cats;
+
+    $('#total').textContent=state.ordered.length; $('#progress').style.width='0%';
+    $('#screen-start').style.display='none'; $('#screen-bank').style.display='none'; $('#screen-result').style.display='none'; $('#screen-quiz').style.display='block';
+    renderQuestion();
+  }
+
+  function renderQuestion(){
+    const q=state.ordered[state.index];
+    $('#badge-cat').textContent=q.category; $('#badge-diff').textContent=q.difficulty;
+    $('#question').textContent=q.question; $('#now').textContent=state.index+1; $('#player-turn').textContent=state.turn;
+    $('#score1').textContent=state.p1.score; $('#score2').textContent=state.p2.score; $('#feedback').innerHTML='';
+
+    // Render options or short-answer
+    const optBox=$('#options'); const shortBox=$('#short-box'); optBox.innerHTML=''; shortBox.style.display='none';
+    if(q.type==='short'){
+      shortBox.style.display='block'; $('#short-input').value=''; $('#btn-next').disabled=true; // wait for submit
+    } else {
+      const opts=(q.options||[]).map((o,i)=>`<button class="option" data-idx="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join('');
+      optBox.innerHTML=opts; $$('#options .option').forEach(b=>b.addEventListener('click',onSelect));
+      $('#btn-next').disabled=true;
+    }
+
+    // Lifelines
+    $('#life-5050').disabled = !(state.lifelines.fifty && q.type!=='short');
+    $('#life-skip').disabled = !state.lifelines.skip; $('#life-hint').disabled = !state.lifelines.hint;
+
+    // Timer
+    clearInterval(state.interval); state.remain=state.seconds; updateTimeLabel();
+    if(state.timerOn){ state.interval=setInterval(()=>{ if(!state.paused){ state.remain--; updateTimeLabel(); if(state.remain<=0){ clearInterval(state.interval); lockQuestion(false,true); } } },1000); }
+
+    // Progress
+    const pct=(state.index)/(state.ordered.length)*100; $('#progress').style.width=pct+'%';
+  }
+
+  function updateTimeLabel(){ $('#time').textContent = state.timerOn? (state.paused?'⏸️':state.remain+' dtk') : '—'; }
+
+  function onSelect(ev){ const idx=parseInt(ev.currentTarget.dataset.idx,10); lockQuestion(idx,false); }
+
+  function lockQuestion(selectedIdx, timeout=false){
+    const q=state.ordered[state.index]; const btns=$$('#options .option'); btns.forEach(b=>b.disabled=true);
+    clearInterval(state.interval);
+
+    let correct=false; let correctIdx=(q.type==='short')?-1:q.answerIndex; let userAnsText='';
+    if(q.type==='short'){
+      // handled in submitShort()
+    } else {
+      if(selectedIdx===q.answerIndex){ correct=true; addScore(10); beep(800,120); } else { if(!timeout && selectedIdx!==false) beep(220,120); }
+      btns.forEach((b,i)=>{ if(i===q.answerIndex) b.classList.add('correct'); if(selectedIdx!==false && i===selectedIdx && i!==q.answerIndex) b.classList.add('wrong'); });
+      const took = state.seconds - state.remain;
+      const msg = timeout?`⏱️ Waktu habis. Jawaban benar: <b>${String.fromCharCode(65+q.answerIndex)}. ${(q.options||[])[q.answerIndex]}</b>`
+                         : selectedIdx===q.answerIndex? '✅ Benar!' : `❌ Salah. Jawaban benar: <b>${String.fromCharCode(65+q.answerIndex)}. ${(q.options||[])[q.answerIndex]}</b>`;
+      $('#feedback').innerHTML = msg + (q.hint?`<br><span class="tiny">Hint: ${q.hint}</span>`:'') + (q.explanation?`<br><span class="tiny">Penjelasan: ${q.explanation}</span>`:'');
+      state.answers.push({q:q.question,type:q.type,category:q.category,difficulty:q.difficulty,selected:selectedIdx,typed:null,correctIdx:q.answerIndex,correct,player:state.turn,time:took,options:q.options});
+      $('#btn-next').disabled=false;
+    }
+  }
+
+  function submitShort(){
+    const q=state.ordered[state.index]; if(q.type!=='short') return;
+    const val=($('#short-input').value||'').trim(); if(!val){ alert('Isi jawaban dulu.'); return; }
+    const took=state.seconds - state.remain; clearInterval(state.interval);
+    const accept=(q.answerText||[]).map(x=>String(x).trim().toLowerCase());
+    const ok=accept.includes(val.toLowerCase()); if(ok){ addScore(12); beep(820,130); }
+    $('#feedback').innerHTML = ok? '✅ Benar!' : `❌ Salah. Jawaban yang diterima: <b>${(q.answerText||[]).join(', ')||'-'}</b>`;
+    state.answers.push({q:q.question,type:q.type,category:q.category,difficulty:q.difficulty,selected:null,typed:val,correctIdx:null,correct:ok,player:state.turn,time:took,options:null});
+    $('#btn-next').disabled=false;
+  }
+
+  function addScore(n){ if(state.turn===1) state.p1.score+=n; else state.p2.score+=n; }
+
+  function nextQuestion(){
+    // turn switch if two-player
+    if(state.two){ state.turn = (state.turn===1?2:1); }
+    state.index++;
+    if(state.index<state.ordered.length){ renderQuestion(); }
+    else { finishGame(); }
+  }
+
+  function finishGame(){
+    $('#screen-quiz').style.display='none'; $('#screen-result').style.display='block';
+    const total=state.ordered.length; const correctCount=state.answers.filter(a=>a.correct).length; const avgTime=(state.answers.reduce((s,a)=>s+a.time,0)/Math.max(1,total));
+    const acc=correctCount/total; const scoreTotal=state.p1.score + (state.two?state.p2.score:0);
+    $('#summary').innerHTML = `Skor Total: <b>${scoreTotal}</b> | Akurasi: <b>${fmtPct(acc)}</b> | Rata-rata: <b>${avgTime.toFixed(1)}</b> dtk/soal` + (state.two?`<br>P1 <b>${state.p1.name}</b>: ${state.p1.score} | P2 <b>${state.p2.name}</b>: ${state.p2.score}`:'');
+
+    const stats=[ ['Pemain 1', state.p1.name], ['Pemain 2', state.two?state.p2.name:'-'], ['Kategori', state.cats.join(', ')], ['Kesulitan', state.diff], ['Timer', state.timerOn? state.seconds+' dtk/soal':'Nonaktif'], ['Soal', total] ];
+    $('#result-stats').innerHTML = stats.map(([k,v])=>`<tr><td class="tiny">${k}</td><td>${v}</td></tr>`).join('');
+
+    // Review
+    $('#review').innerHTML = state.answers.map((a,i)=>{
+      const user = a.type==='short' ? (a.typed||'—') : (a.selected===false||a.selected===undefined||a.selected===null? '—' : `${String.fromCharCode(65+a.selected)}. ${a.options[a.selected]}`);
+      const corr = a.type==='short' ? (a.correct? '✔️' : (a.options?'-': (a.correctIdx===null ? (a.correct?'✔️':'✖️') : ''))) : `${String.fromCharCode(65+a.correctIdx)}. ${(a.options||[])[a.correctIdx]}`;
+      return `<div class="tiny" style="margin:8px 0"><b>${i+1}. ${a.q}</b><br>P${a.player} → Jawaban: <span class="${a.correct?'right':'wrongtxt'}">${user}</span> | Benar: <b>${corr}</b> | Waktu: ${a.time} dtk</div>`;
+    }).join('');
+
+    // Achievements
+    const ach=[]; const streak = (()=>{ let best=0,cur=0; for(const a of state.answers){ if(a.correct){ cur++; best=Math.max(best,cur);} else cur=0; } return best; })();
+    if(acc===1) ach.push('Perfect'); if(avgTime<8) ach.push('Speedster'); if(streak>=5) ach.push('Streak x5'); if(state.two && state.p1.score!==state.p2.score) ach.push('Derby');
+    $('#achievements').textContent = ach.length? ach.join(' • ') : '—';
+
+    // Leaderboard save handler
+    $('#btn-save-board').onclick=()=>{
+      const rec = { names: state.two? `${state.p1.name} & ${state.p2.name}` : state.p1.name, score: scoreTotal, acc, sps: avgTime, cats: state.cats, diff: state.diff, count: total, two: state.two, ts: Date.now(), ach };
+      const list=JSON.parse(localStorage.getItem(BOARD_KEY)||'[]'); list.push(rec); list.sort((a,b)=> b.score-a.score || a.sps-b.sps ); localStorage.setItem(BOARD_KEY, JSON.stringify(list.slice(0,80))); alert('Tersimpan di leaderboard.'); updateBoard(); };
+  }
+
+  // ===== Lifelines =====
+  function use5050(){ const q=state.ordered[state.index]; if(q.type==='short'||!state.lifelines.fifty) return; state.lifelines.fifty=false; const wrong=[0,1,2,3].filter(i=>i!==q.answerIndex); const remove=shuffle(wrong).slice(0,2); $$('#options .option').forEach((b,i)=>{ if(remove.includes(i)) { b.disabled=true; b.style.opacity=.35; } }); $('#life-5050').disabled=true; beep(520,120); }
+  function useSkip(){ if(!state.lifelines.skip) return; state.lifelines.skip=false; beep(540,120); state.answers.push({q:state.ordered[state.index].question,type:state.ordered[state.index].type,category:state.ordered[state.index].category,difficulty:state.ordered[state.index].difficulty,selected:false,typed:null,correct:false,correctIdx:state.ordered[state.index].answerIndex??null,player:state.turn,time:0,options:state.ordered[state.index].options||null}); nextQuestion(); $('#life-skip').disabled=true; }
+  function useHint(){ if(!state.lifelines.hint) return; state.lifelines.hint=false; const q=state.ordered[state.index]; $('#feedback').innerHTML = `💡 Hint: ${q.hint||'—'}`; $('#life-hint').disabled=true; beep(600,120); }
+
+  // ===== Bank import/export/persist =====
+  function exportJSON(){ const blob=new Blob([JSON.stringify(QUESTION_BANK,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='bank_soal_v2.json'; a.click(); URL.revokeObjectURL(url); }
+  function importJSONText(txt){ try{ const data=JSON.parse(txt); const arr=Array.isArray(data)?data:[data]; let ok=0; arr.forEach(o=>{ if(o && typeof o.question==='string'){ const rec={ type:o.type|| (o.options? (o.options.length===2?'tf':'mcq') : 'short'), category:o.category||'Lainnya', difficulty:o.difficulty||'sedang', question:o.question, options:o.options? o.options.slice(0,4): undefined, answerIndex: Number.isInteger(o.answerIndex)? o.answerIndex : undefined, answerText: Array.isArray(o.answerText)? o.answerText : undefined, hint:o.hint||'', explanation:o.explanation||'' }; QUESTION_BANK.push(rec); ok++; } }); alert(`Tambah ${ok} soal.`); renderCategories(); refreshBankStats(); }catch(e){ alert('JSON tidak valid'); } }
+  function saveBankToBrowser(){ const extra=QUESTION_BANK.slice(DEFAULT_BANK.length); saveUserBank(extra); alert('Bank soal tambahan disimpan di browser.'); }
+  function clearBankBrowser(){ if(confirm('Hapus bank soal yang tersimpan di browser?')){ saveUserBank([]); QUESTION_BANK=[...DEFAULT_BANK]; renderCategories(); refreshBankStats(); alert('Bank browser direset.'); } }
+
+  // ===== CSV =====
+  function downloadCSV(){ const rows=[["No","Pemain","Kategori","Kesulitan","Tipe","Pertanyaan","Jawabanmu","Benar","Kunci","Waktu(dtk)"]]; state.answers.forEach((a,i)=>{ const user=a.type==='short'? (a.typed||'—') : (a.selected===false||a.selected===undefined||a.selected===null? '—' : (a.options[a.selected])); const key=a.type==='short'? (state.ordered[i].answerText? state.ordered[i].answerText.join('|'):'-') : ((a.options||[])[a.correctIdx]||'-'); rows.push([i+1, 'P'+a.player, a.category, a.difficulty, a.type, a.q, user, a.correct?'Ya':'Tidak', key, a.time]); }); const csv=rows.map(r=> r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(',')).join('\n'); const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='hasil_kuis_v2.csv'; a.click(); URL.revokeObjectURL(url); }
+
+  // ===== Theme =====
+  function toggleTheme(){ const cur=document.documentElement.getAttribute('data-theme'); document.documentElement.setAttribute('data-theme', cur==='light'? 'dark' : 'light'); }
+
+  // ===== Events =====
+  document.addEventListener('DOMContentLoaded',()=>{
+    // Start screen
+    renderCategories(); refreshBankStats(); updateBoard();
+    $('#btn-start').onclick=startGame; $('#btn-bank').onclick=()=>{ $('#screen-start').style.display='none'; $('#screen-bank').style.display='block'; };
+    $('#btn-back-start').onclick=()=>{ $('#screen-bank').style.display='none'; $('#screen-start').style.display='block'; };
+    $('#btn-clear-board').onclick=()=>{ if(confirm('Yakin hapus leaderboard?')){ localStorage.removeItem(BOARD_KEY); updateBoard(); } };
+    $('#btn-export-json').onclick=exportJSON; $('#btn-add-json').onclick=()=>importJSONText($('#json-input').value); $('#btn-import-json').onclick=()=>$('#file-import').click(); $('#file-import').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=ev=>importJSONText(ev.target.result); fr.readAsText(f); });
+    $('#btn-save-bank').onclick=saveBankToBrowser; $('#btn-clear-bank').onclick=clearBankBrowser; $('#btn-theme').onclick=toggleTheme;
+
+    // Quiz screen
+    $('#btn-next').onclick=nextQuestion; $('#btn-quit').onclick=finishGame; $('#life-5050').onclick=use5050; $('#life-skip').onclick=useSkip; $('#life-hint').onclick=useHint; $('#btn-submit-short').onclick=submitShort; $('#btn-download').onclick=downloadCSV; $('#btn-replay').onclick=()=>{ $('#screen-result').style.display='none'; $('#screen-start').style.display='block'; };
+    $('#btn-pause').onclick=()=>{ state.paused=!state.paused; updateTimeLabel(); };
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e)=>{
+      if($('#screen-quiz').style.display!=='block') return;
+      const key=e.key.toLowerCase();
+      if(['a','b','c','d'].includes(key)){
+        const idx={a:0,b:1,c:2,d:3}[key]; const btn=$$('#options .option')[idx]; if(btn && !btn.disabled) btn.click();
+      } else if(key==='n' || e.key==='Enter'){ if(!$('#btn-next').disabled) $('#btn-next').click(); }
+      else if(key==='h'){ if(!$('#life-hint').disabled) $('#life-hint').click(); }
+      else if(key==='s'){ if(!$('#life-skip').disabled) $('#life-skip').click(); }
+      else if(key==='5'){ if(!$('#life-5050').disabled) $('#life-5050').click(); }
+      else if(key==='p'){ $('#btn-pause').click(); }
+      else if(key==='enter' && $('#short-box').style.display==='block'){ e.preventDefault(); $('#btn-submit-short').click(); }
+    });
+
+    // Result screen handlers are attached inside finishGame()
+  });
+</script>
+</body>
+</html>
